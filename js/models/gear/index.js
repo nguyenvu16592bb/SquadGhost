@@ -1,0 +1,26 @@
+/* Registry model gear — chỉ import/đăng ký, không chứa code dựng model. */
+import { buildGearModel as blazeBackpack } from "./blaze-backpack/model.js";
+import { buildGearModel as blazeBoots } from "./blaze-boots/model.js";
+import { buildGearModel as blazeChest } from "./blaze-chest/model.js";
+import { buildGearModel as blazeGloves } from "./blaze-gloves/model.js";
+import { buildGearModel as blazeHead } from "./blaze-head/model.js";
+import { buildGearModel as blazeLegs } from "./blaze-legs/model.js";
+import { buildGearModel as cyanBackpack } from "./cyan-backpack/model.js";
+import { buildGearModel as cyanBoots } from "./cyan-boots/model.js";
+import { buildGearModel as cyanChest } from "./cyan-chest/model.js";
+import { buildGearModel as cyanGloves } from "./cyan-gloves/model.js";
+import { buildGearModel as cyanHead } from "./cyan-head/model.js";
+import { buildGearModel as cyanLegs } from "./cyan-legs/model.js";
+import { buildGearModel as frostBackpack } from "./frost-backpack/model.js";
+import { buildGearModel as frostBoots } from "./frost-boots/model.js";
+import { buildGearModel as frostChest } from "./frost-chest/model.js";
+import { buildGearModel as frostGloves } from "./frost-gloves/model.js";
+import { buildGearModel as frostHead } from "./frost-head/model.js";
+import { buildGearModel as frostLegs } from "./frost-legs/model.js";
+import { buildGearModel as goldBackpack } from "./gold-backpack/model.js";
+import { buildGearModel as goldBoots } from "./gold-boots/model.js";
+import { buildGearModel as goldChest } from "./gold-chest/model.js";
+import { buildGearModel as goldGloves } from "./gold-gloves/model.js";
+import { buildGearModel as goldHead } from "./gold-head/model.js";
+import { buildGearModel as goldLegs } from "./gold-legs/model.js";
+export const GEAR_MODEL_BUILDERS = { "blaze-backpack": blazeBackpack, "blaze-boots": blazeBoots, "blaze-chest": blazeChest, "blaze-gloves": blazeGloves, "blaze-head": blazeHead, "blaze-legs": blazeLegs, "cyan-backpack": cyanBackpack, "cyan-boots": cyanBoots, "cyan-chest": cyanChest, "cyan-gloves": cyanGloves, "cyan-head": cyanHead, "cyan-legs": cyanLegs, "frost-backpack": frostBackpack, "frost-boots": frostBoots, "frost-chest": frostChest, "frost-gloves": frostGloves, "frost-head": frostHead, "frost-legs": frostLegs, "gold-backpack": goldBackpack, "gold-boots": goldBoots, "gold-chest": goldChest, "gold-gloves": goldGloves, "gold-head": goldHead, "gold-legs": goldLegs };

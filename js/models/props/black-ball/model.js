@@ -1,0 +1,2 @@
+/* Model đạo cụ black-ball dựng code riêng. */
+export function buildPropModel(p, helpers) { const { part } = helpers; const ball = p.createChild("BlackBall"); ball.transform.setPosition(0, 2.3, -6); part(ball, "sph", "#14181f", 0, 0, 0, 4.4, 4.4, 4.4); part(ball, "torus", "#19d3ff", 0, 0, 0, 4.55, 4.55, 4.55, 68, 20, 0, "#19d3ff"); part(ball, "torus", "#ffd94d", 0, -2.24, 0, 6.4, 6.4, 6.4, 90, 0, 0, "#ffd94d"); return ball; }

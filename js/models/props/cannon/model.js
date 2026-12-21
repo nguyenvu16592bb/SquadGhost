@@ -1,0 +1,2 @@
+/* Model đạo cụ cannon dựng code riêng. */
+export function buildPropModel(p, x, z, ry, helpers) { const { part } = helpers; const c = p.createChild("Cannon"); c.transform.setPosition(x, 0, z); c.transform.setRotation(0, ry, 0); part(c, "box", "#6b4a2a", 0, 0.5, 0, 1.3, 0.7, 1.7); part(c, "cyl", "#2c313a", 0, 1.05, -0.5, 0.55, 2.2, 0.55, 72, 0, 0); for (const wx of [-0.72, 0.72]) part(c, "cyl", "#4a3421", wx, 0.5, 0.3, 1.0, 0.18, 1.0, 0, 0, 90); }
