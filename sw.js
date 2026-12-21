@@ -11,7 +11,7 @@
  * trả index.html đã cache.
  * Đổi CACHE_VERSION mỗi lần phát hành bản mới để xóa cache cũ.
  */
-const CACHE_VERSION = "squad-ghost-v10-feature-icons";
+const CACHE_VERSION = "squad-ghost-v11-boot-fix";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -620,7 +620,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // App shell tĩnh: cache trước, mạng dự phòng + cập nhật cache.
+  // Code (js/html/manifest): mạng trước để không kẹt bản cũ sau khi đẩy bản sửa,
+  // rớt mạng mới dùng cache. Ảnh/icon/vendor: cache trước cho nhanh.
+  const isCode = /\.(js|html|webmanifest)$/.test(url.pathname) && !url.pathname.includes("/vendor/");
+  if (isCode) {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_VERSION).then((c) => c.put(request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
   event.respondWith(
     caches.match(request).then((cached) => {
       const network = fetch(request)

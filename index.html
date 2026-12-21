@@ -349,8 +349,62 @@ button{font:inherit;cursor:pointer}
 }
 </style>
 <script type="importmap">{"imports":{"@galacean/engine":"./vendor/galacean-engine.js"}}</script>
-<style>button:disabled{opacity:.45;filter:grayscale(.6)}</style></head>
+<style>button:disabled{opacity:.45;filter:grayscale(.6)}
+/* boot splash: hiện ngay khi HTML tới, che khung Home trống trong lúc tải 514 module */
+#bootSplash{position:fixed;inset:0;z-index:100;background:linear-gradient(#79b5e8,#1b4fa0 70%,#0d213f);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#bootSplash .ghost{font-size:64px;animation:bootBob 1.2s ease-in-out infinite alternate}
+@keyframes bootBob{from{transform:translateY(-6px)}to{transform:translateY(6px)}}
+#bootSplash h1{margin:0;font-size:clamp(30px,9vw,48px);font-weight:900;letter-spacing:2px;text-shadow:0 3px 0 #1b4fa0,0 6px 14px #0009}
+#bootBarW{width:min(84vw,420px);height:24px;background:#0d213fcc;border:2px solid #fff8;border-radius:9px;overflow:hidden}
+#bootBar{height:100%;width:2%;background:linear-gradient(90deg,#37c978,#a6f53c);transition:width .3s}
+#bootTxt{font-weight:800;font-size:14px;text-shadow:0 1px 3px #000;max-width:92vw;line-height:1.45}
+#bootReload{display:none}
+/* topBar điện thoại: tên trọn, pill tiền/icon không chồng nhau */
+@media (max-width:430px){
+ #profileChip{max-width:142px;flex:0 1 auto;min-width:0}
+ #profileChip .pn{display:block;max-width:88px;font-size:12px}
+ #profileChip .pcp{font-size:11px}
+ .curChip{flex:none}.curChip span:nth-child(2){display:none}
+ .iconBtn{flex:none}
+ #homeTitle .sub{padding:0 10px;line-height:1.35}
+}
+@media (max-width:340px){#profileChip{max-width:118px}#profileChip .pn{max-width:64px}.curChip span{font-size:11px;padding:5px 5px}}
+</style></head>
 <body>
+<div id="bootSplash">
+  <div class="ghost">👻⚔️</div><h1>SQUAD GHOST</h1>
+  <div id="bootBarW"><div id="bootBar"></div></div>
+  <div id="bootTxt">Đang tải game… 0%</div>
+  <button class="btn" id="bootReload">↻ Tải lại trang</button>
+</div>
+<script>
+(function(){
+  try{performance.setResourceTimingBufferSize(1200);}catch(e){}
+  var t0=Date.now(),TOTAL=540,done=false,lastCount=0,lastMove=Date.now();
+  var bar=document.getElementById("bootBar"),txt=document.getElementById("bootTxt"),btn=document.getElementById("bootReload");
+  btn.onclick=function(){location.reload();};
+  window.__bootDone=function(){done=true;var s=document.getElementById("bootSplash");if(s)s.remove();};
+  window.addEventListener("error",function(e){
+    if(done)return;
+    txt.innerHTML="⚠️ Lỗi tải game: "+String(e.message||"không rõ").slice(0,120)+"<br>Bấm Tải lại trang, nếu vẫn lỗi hãy kiểm tra mạng.";
+    btn.style.display="block";
+  },true);
+  var iv=setInterval(function(){
+    if(done||!document.getElementById("bootSplash")){clearInterval(iv);return;}
+    var n=0;try{n=performance.getEntriesByType("resource").length;}catch(e){}
+    if(n!==lastCount){lastCount=n;lastMove=Date.now();}
+    var sec=Math.round((Date.now()-t0)/1000);
+    var pct=Math.min(96,Math.max(2,Math.round(n/TOTAL*100)));
+    bar.style.width=pct+"%";
+    txt.innerHTML="Đang tải game… "+pct+"% · "+n+" file · "+sec+"s"+
+      (sec>=8?"<br>Mạng chậm nên tải lâu — chờ thêm, đừng bấm PLAY vội. Lần sau mở nhanh hơn nhờ bộ nhớ đệm.":"");
+    if(sec>=25||(sec>=15&&Date.now()-lastMove>12000)){
+      txt.innerHTML+=" <br>⚠️ Tải quá lâu/kẹt mạng. Bấm Tải lại trang để thử lại.";
+      btn.style.display="block";
+    }
+  },300);
+})();
+</script>
 <canvas id="cv"></canvas>
 <div id="labels"></div>
 
@@ -399,7 +453,7 @@ button{font:inherit;cursor:pointer}
 
   <section class="screen active" id="screen-home">
     <div id="homeTitle"><h1>SQUAD GHOST</h1><div class="sub">Kéo để xoay agent · 36 vũ khí · 5 đồng đội · online cùng map</div></div>
-    <button id="episodeCard" data-go="episodes"></button>
+    <button id="episodeCard" data-go="episodes"><div class="epId">EPISODE</div><div class="epName">Đang tải…</div></button>
     <div id="modeBtns"></div>
     <div id="onlineToggle">
       <button class="btn2 on" id="modeOnline">🌐 Online</button>

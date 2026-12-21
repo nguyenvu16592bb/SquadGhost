@@ -23,6 +23,8 @@ import { makePart } from "./models/_shared/primitive-helpers.js";
 import { TEAMMATE_MODEL_BUILDERS, buildTeammateForId } from "./models/teammates/index.js";
 
 const $ = (id) => document.getElementById(id);
+// Host tĩnh (GitHub Pages/file://): không có server WebSocket/API cùng origin.
+const STATIC_HOST = location.protocol === "file:" || /(^|\.)github\.io$/.test(location.hostname);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -921,7 +923,7 @@ function syncInvToServer() {
 }
 function connectOnline(area) {
   return new Promise((resolve) => {
-    if (location.protocol === "file:") return resolve(false);
+    if (STATIC_HOST) return resolve(false);
     const proto = location.protocol === "https:" ? "wss://" : "ws://";
     let done = false;
     try { game.ws = new WebSocket(proto + location.host + "/ws"); } catch (e) { return resolve(false); }
@@ -945,8 +947,15 @@ function connectOnline(area) {
 function handleWelcome(m) {
   game.myId = m.id; game.wave = m.wave; game.maxWave = m.maxWave; game.townHp = m.townHp; game.townMax = m.townMax; game.phase = m.phase;
   clearEntities();
-  if (Array.isArray(m.inventory) && m.inventory.length) save.inventory = m.inventory;
-  if (m.currency) { save.green = m.currency.green ?? save.green; save.red = m.currency.red ?? save.red; }
+  // Gộp thay vì ghi đè: chơi offline lâu rồi mới online lần đầu không mất tiền/túi local.
+  if (Array.isArray(m.inventory) && m.inventory.length) {
+    const have = new Set(save.inventory.map((it) => it.uid));
+    for (const it of m.inventory) if (it && !have.has(it.uid)) save.inventory.push(it);
+  }
+  if (m.currency) {
+    save.green = Math.max(save.green || 0, m.currency.green ?? 0);
+    save.red = Math.max(save.red || 0, m.currency.red ?? 0);
+  }
   if (m.progress) save.progress = { ...save.progress, ...m.progress };
   if (m.weaponLv) for (const id of WEAPON_IDS) save.weaponLv[id] = Math.max(save.weaponLv[id] || 1, m.weaponLv[id] || 1);
   if (Array.isArray(m.quickSlots) && m.quickSlots.length === 3 && m.quickSlots.every((x) => WEAPONS[x])) save.quickSlots = m.quickSlots;
@@ -1394,10 +1403,10 @@ game.tick = function (dt, fxDt = dt) {
     en.model.entity.transform.setPosition(en.x, Math.abs(Math.sin(en.walk)) * 0.07, en.z + lunge);
     en.model.entity.transform.setRotation(0, en.boss && en.state === "attack" ? Math.sin(game.time * 2) * 8 : 0, 0);
     const sw = Math.sin(en.walk) * (crawl ? 30 : 38);
-    en.model.legs[0].transform.setRotation(sw, 0, 0); en.model.legs[1].transform.setRotation(-sw, 0, 0);
-    en.model.arms[0].transform.setRotation(en.state === "attack" ? -95 + Math.sin(game.time * 7) * 35 : -sw * 0.8 - 18, 0, 0);
-    en.model.arms[1].transform.setRotation(en.state === "attack" ? -95 - Math.sin(game.time * 7) * 35 : sw * 0.8 - 18, 0, 0);
-    en.model.head.transform.setRotation(Math.sin(game.time * 2.4 + en.walk) * 7, Math.sin(game.time * 1.7 + en.walk) * 13, Math.sin(game.time * 2.1 + en.walk) * 6);
+    en.model.legs?.[0]?.transform.setRotation(sw, 0, 0); en.model.legs?.[1]?.transform.setRotation(-sw, 0, 0);
+    en.model.arms?.[0]?.transform.setRotation(en.state === "attack" ? -95 + Math.sin(game.time * 7) * 35 : -sw * 0.8 - 18, 0, 0);
+    en.model.arms?.[1]?.transform.setRotation(en.state === "attack" ? -95 - Math.sin(game.time * 7) * 35 : sw * 0.8 - 18, 0, 0);
+    en.model.head?.transform.setRotation(Math.sin(game.time * 2.4 + en.walk) * 7, Math.sin(game.time * 1.7 + en.walk) * 13, Math.sin(game.time * 2.1 + en.walk) * 6);
     const lbl = game.labels.get("e" + en.id);
     if (lbl) { placeLabel(lbl, en.x, en.labelH, en.z); const bar = lbl.querySelector(".bar i"); if (bar) { bar.style.width = clamp(en.hp / en.maxHp * 100, 0, 100) + "%"; if (!en.boss) bar.style.background = en.hp / en.maxHp > 0.4 ? "#59e33c" : "#ff9f2e"; } }
   }
@@ -1697,9 +1706,9 @@ function initMenuScene() {
         if (menuAgent.gun && menuAgent.gun.spin) menuAgent.gun.spin.transform.setRotation(0, 0, menuTime * 240);
       }
       if (menuMonster) {
-        menuMonster.head.transform.setRotation(Math.sin(menuTime * 2.2) * 7, Math.sin(menuTime * 1.6) * 14, 0);
-        menuMonster.arms[0].transform.setRotation(-30 + Math.sin(menuTime * 2.6) * 22, 0, 0);
-        menuMonster.arms[1].transform.setRotation(-30 - Math.sin(menuTime * 2.6) * 22, 0, 0);
+        menuMonster.head?.transform.setRotation(Math.sin(menuTime * 2.2) * 7, Math.sin(menuTime * 1.6) * 14, 0);
+        menuMonster.arms?.[0]?.transform.setRotation(-30 + Math.sin(menuTime * 2.6) * 22, 0, 0);
+        menuMonster.arms?.[1]?.transform.setRotation(-30 - Math.sin(menuTime * 2.6) * 22, 0, 0);
       }
     }
   }
@@ -1722,6 +1731,7 @@ function rebuildMenuAgent() {
     m.entity.transform.setScale(0.92, 0.92, 0.92);
     menuTeammates.push(m);
   });
+  if (currentScene === "home") layoutMenuCamera("home");
 }
 const SCENE_POSE = { home: [0, 14], teammates: [0, 10], agents: [0, -12], weapons: [0, 26], gear: [0, 8], workshop: [0, 20], shop: [0, -18], clan: [0, 14], modes: [0, 14], episodes: [0, 14], missions: [0, -8], spin: [0, 14], profile: [0, 6] };
 function showScene(name) {
@@ -1756,9 +1766,11 @@ function layoutMenuCamera(name = currentScene) {
   const cam = camE2.getComponent(G.Camera);
   if (cam) cam.fieldOfView = portrait ? 54 : 42;
   if (name === "home") {
-    // đội 6 người bề ngang ~7m: khoảng cách theo aspect để không cắt hai bên
-    const z = portrait ? clamp(8.6 / Math.max(aspect, 0.36), 13.5, 21) : 11.5;
-    camE2.transform.setPosition(0, portrait ? 4.4 : 3.2, z);
+    // đội 6 người bề ngang ~7m: khoảng cách theo aspect để không cắt hai bên;
+    // chưa có đồng đội hiện ở Home thì kéo camera gần để agent to rõ giữa màn hình
+    const hasTeam = menuTeammates.length > 0;
+    const z = portrait ? (hasTeam ? clamp(8.6 / Math.max(aspect, 0.36), 13.5, 21) : 12.8) : 11.5;
+    camE2.transform.setPosition(0, portrait ? (hasTeam ? 4.4 : 3.6) : 3.2, z);
     camE2.transform.lookAt(new G.Vector3(0, 1.0, -0.4));
   } else {
     camE2.transform.setPosition(0, 4.6, portrait ? 15.5 : 12.5);
@@ -2101,7 +2113,7 @@ async function renderClan() {
     : "📴 Đang Offline — bật Online ở Home để vào phòng cùng người khác.";
   list.innerHTML = `<div class="rowItem"><div class="grow"><div class="t">Đang tải danh sách phòng…</div></div></div>`;
   let rooms = [];
-  if (location.protocol.startsWith("http")) {
+  if (location.protocol.startsWith("http") && !STATIC_HOST) {
     try { const r = await fetch("/__rooms"); const j = await r.json(); rooms = j.rooms || []; } catch (e) {}
   }
   if (!rooms.length) {
@@ -2288,7 +2300,7 @@ async function enterArea(area) {
   ]);
   if (!ok) return;
   game.online = wantOnline && onlineOk;
-  if (wantOnline && !onlineOk) toast("⚠️ Không nối được server online — chơi Offline 1 người. Chạy server (node server/server.js) rồi vào lại để chơi cùng map.", 5200);
+  if (wantOnline && !onlineOk) toast("⚠️ Chưa có server online cho bản web này — chơi Offline 1 người + đồng đội. Online cùng map cần server riêng (Railway).", 5200);
   if (!game.online) { game.myId = "me"; resetMatch(); }
   game.mode = "game"; game.enteredAt = performance.now();
   game.townMax = (game.area.townHp || 100) + talentLv("town1") * 8 + (baseLv("tower") - 1) * 6;
@@ -2298,7 +2310,7 @@ async function enterArea(area) {
   spawnTeammates();
   updateHud(); updateCurrencyUI(); renderPlayerList();
   banner(modeOf(game.modeType).icon + " " + modeOf(game.modeType).name + " · EP " + area.id, 2000);
-  if (game.phase === "lobby") toast(game.online ? "🌐 Đã vào phòng area-" + area.id + " — rủ bạn vào cùng Area, bấm Bắt đầu Wave!" : "📴 Offline — bấm Bắt đầu Wave để bảo vệ thành!", 4200);
+  if (game.phase === "lobby" && !(wantOnline && !onlineOk)) toast(game.online ? "🌐 Đã vào phòng area-" + area.id + " — rủ bạn vào cùng Area, bấm Bắt đầu Wave!" : "📴 Offline — bấm Bắt đầu Wave để bảo vệ thành!", 4200);
 }
 function leaveToHome() {
   if (game.ws) { try { game.ws.close(); } catch (e) {} game.ws = null; }
@@ -2315,9 +2327,15 @@ function leaveToHome() {
 async function boot() {
   buildWeaponBar(); setupInput();
   const setMode = (online) => { game.online = online; $("modeOnline").classList.toggle("on", online); $("modeOffline").classList.toggle("on", !online); };
-  $("modeOnline").onclick = () => setMode(true);
+  // Host tĩnh (GitHub Pages/file://) không có server WebSocket: mặc định Offline để PLAY vào trận ngay,
+  // bấm Online thì báo rõ cần server riêng thay vì chờ timeout/khó hiểu.
+  const staticHost = STATIC_HOST;
+  $("modeOnline").onclick = () => {
+    if (staticHost) { setMode(false); toast("🌐 Bản web này chưa có server online — đang chơi Offline 1 người + 5 đồng đội. Online cùng map cần server riêng (Railway).", 5200); return; }
+    setMode(true);
+  };
   $("modeOffline").onclick = () => setMode(false);
-  setMode(true);
+  setMode(!staticHost);
   document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => showScene(b.dataset.go));
   $("playBtn").onclick = () => enterArea(AREAS[save.episodeIdx] || AREAS[2]);
   $("bringToggle").onclick = () => { save.teammates.bring = !save.teammates.bring; persist(); rebuildMenuAgent(); renderTeammates(); };
@@ -2396,6 +2414,7 @@ async function boot() {
   addEventListener("pointerup", () => dragX = null);
   setInterval(() => { if (game.mode === "game" && game.online) wsSend({ t: "move", x: +game.me.x.toFixed(2), z: +game.me.z.toFixed(2), ry: Math.round(game.me.ry), moving: game.me.moving }); }, 300);
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (window.__bootDone) window.__bootDone(); // ẩn boot splash khi Home sẵn sàng thật
 }
 function applyJoySize() {
   const j = $("joy"); if (!j) return;
@@ -3270,6 +3289,8 @@ const EXP_RENDER = {
   },
   clanhall() {
     const body = expBody("clanhall");
+    const keepInp = {}; // giữ chữ đang gõ khi dữ liệu server về render lại
+    for (const id of ["clanNameInp", "clanTagInp", "clanChatInp"]) { const el = $(id); if (el) keepInp[id] = el.value; }
     $("expHint-clanhall").textContent = "Clan thật trên server — tạo/gia nhập, đóng góp, chat clan. Không thành viên giả.";
     const clan = lastClan;
     let html = "";
@@ -3307,6 +3328,7 @@ const EXP_RENDER = {
       const text = $("clanChatInp").value.trim(); if (!text) return;
       socialSend({ t: "clanChat", text }); $("clanChatInp").value = "";
     };
+    for (const [id, v] of Object.entries(keepInp)) { const el = $(id); if (el && v) el.value = v; }
     requestSocial(() => { if (currentScene === "clanhall") renderClanList(); });
     renderClanList();
   },
@@ -3322,6 +3344,7 @@ const EXP_RENDER = {
   },
   friends() {
     const body = expBody("friends");
+    const keepCode = ($("friendCodeInp") || {}).value || "";
     $("expHint-friends").textContent = "Mã của bạn: " + playerCode() + " — gửi cho bạn bè để họ thêm bạn. Mời vào phòng Episode/Mode đang chọn.";
     let html = `<div class="rowItem"><input id="friendCodeInp" maxlength="12" placeholder="Mã bạn bè TD-XXXXXX"
       style="flex:1;padding:10px;border-radius:10px;border:2px solid #3d5a7d;font:inherit">
@@ -3335,13 +3358,14 @@ const EXP_RENDER = {
          <button class="btn2" data-fremove="${f.code}">Xoá</button>`);
     }
     body.innerHTML = html + "</div>";
+    if (keepCode) $("friendCodeInp").value = keepCode;
     $("friendAdd").onclick = () => {
       const code = $("friendCodeInp").value.trim().toUpperCase();
       if (!/^TD-[A-Z0-9]{4,8}$/.test(code)) return toast("Mã không đúng dạng TD-XXXXXX");
       if (code === playerCode()) return toast("Đó là mã của chính bạn");
       if (save.v2.friends.some((f) => f.code === code)) return toast("Đã có trong danh sách bạn");
       save.v2.friends.push({ code, name: "" });
-      persist(); requestSocial(() => { if (currentScene === "friends") renderExpScene("friends"); });
+      persist(); lastSocialReqAt = 0; requestSocial();
       renderExpScene("friends"); toast("👫 Đã thêm bạn " + code);
     };
     body.querySelectorAll("[data-finvite]").forEach((b) => b.onclick = () => {
@@ -3353,7 +3377,7 @@ const EXP_RENDER = {
       save.v2.friends = save.v2.friends.filter((f) => f.code !== b.dataset.fremove);
       persist(); renderExpScene("friends");
     });
-    requestSocial(() => { if (currentScene === "friends") renderExpScene("friends"); });
+    requestSocial(); // dữ liệu về handleSocialMsg tự render lại một lần, không cb vòng lặp
   },
   pass() {
     const body = expBody("pass");
@@ -3831,7 +3855,7 @@ function socialSend(obj) {
   ensureSocialWs(() => { if (socialWs && socialWs.readyState === 1) socialWs.send(JSON.stringify(msg)); });
 }
 function ensureSocialWs(cb) {
-  if (location.protocol === "file:") { if (cb) cb(false); return; }
+  if (STATIC_HOST) { if (cb) cb(false); return; }
   if (socialWs && socialWs.readyState === 1) { if (cb) cb(true); return; }
   if (socialWs && socialWs.readyState === 0) { if (cb) socialPending.push(cb); return; }
   try {
@@ -3856,14 +3880,22 @@ function ensureSocialWs(cb) {
     }
   }, 4000);
 }
+let lastSocialReqAt = 0;
 function requestSocial(cb) {
+  // Throttle + cb đúng MỘT lần: trước đây cb chạy cả sau 700ms lẫn sau fetch,
+  // render Friends/ClanHall lại gọi requestSocial -> vòng lặp re-render treo trang/xoá input.
+  const now = Date.now();
+  let called = false;
+  const once = () => { if (!called) { called = true; if (cb) cb(); } };
+  if (now - lastSocialReqAt < 4000) { if (cb) setTimeout(once, 60); return; }
+  lastSocialReqAt = now;
   socialSend({ t: "social", friendCodes: save.v2.friends.map((f) => f.code) });
-  if (cb) setTimeout(cb, 700);
-  if (location.protocol.startsWith("http")) {
+  if (cb) setTimeout(once, 700);
+  if (location.protocol.startsWith("http") && !STATIC_HOST) {
     fetch("/__leaderboard").then((r) => r.json()).then((j) => {
       if (j && j.leaderboard) {
         lastSocial = { ...(lastSocial || {}), leaderboard: j.leaderboard, clans: j.clans || (lastSocial || {}).clans || [] };
-        if (cb) cb();
+        once();
       }
     }).catch(() => {});
   }
@@ -3985,4 +4017,4 @@ window.__game = { game, save, project, AREAS, MONSTERS_BY_AREA, MONSTER_MODEL_VA
     comboState: () => ({ combo: match.combo, maxCombo: match.comboMax, tier: comboTier(), streak: match.streak, anchor: match.comboAnchor }),
     activateSkill, playerCode, profileObj, enterMode, debugKillStreak: (n) => { match.streak = n; killPopup(null, save.weapon); },
     match, popPoolMax: POP_POOL_MAX, popPoolSize: () => popPool.length } };
-boot().catch((e) => { console.error(e); toast("Lỗi khởi tạo Galacean: " + e.message, 8000); });
+boot().catch((e) => { console.error(e); if (window.__bootDone) window.__bootDone(); toast("⚠️ Lỗi khởi tạo game: " + e.message + " — tải lại trang để thử lại.", 10000); });
