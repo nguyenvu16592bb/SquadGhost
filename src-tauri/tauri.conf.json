@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Squad Ghost",
+  "version": "1.0.0",
+  "identifier": "vn.galacean.towndefense",
+  "build": {
+    "frontendDist": "../www",
+    "beforeDevCommand": "npm run build:web",
+    "beforeBuildCommand": "npm run build:web"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Squad Ghost",
+        "width": 1100,
+        "height": 700,
+        "minWidth": 390,
+        "minHeight": 500,
+        "resizable": true
+      }
+    ],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Game",
+    "icon": ["icons/icon.png"],
+    "shortDescription": "Game thủ thành 3D Galacean — Squad Ghost",
+    "longDescription": "Squad Ghost: game thủ thành 3D bằng Galacean Engine, cùng codebase với bản Web/PWA và Android/iOS (Capacitor). Chơi đơn offline; online nhiều người qua WebSocket tới server Node tự làm (LAN cùng Wi-Fi hoặc server từ xa sau khi triển khai)."
+  }
+}

@@ -1,0 +1,1 @@
+{"description":"Server Node 0-dependency cho Galacean Squad Ghost (HTTP static + WebSocket RFC6455 tự viết)","engines":{"node":">=18"},"main":"server.js","name":"squad-ghost-server","private":true,"scripts":{"start":"node server.js","test":"node ../tests/protocol-test.mjs"},"version":"1.0.0"}

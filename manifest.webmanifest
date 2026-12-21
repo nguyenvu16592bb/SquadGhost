@@ -1,0 +1,18 @@
+{
+  "name": "Squad Ghost",
+  "short_name": "Squad Ghost",
+  "description": "Game thủ thành 3D Galacean: lính chibi giáp đen đèn cyan bảo vệ thị trấn khỏi quái đầu to, chơi đơn offline hoặc online nhiều người qua WebSocket.",
+  "lang": "vi",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#1e6edc",
+  "background_color": "#1e6edc",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
